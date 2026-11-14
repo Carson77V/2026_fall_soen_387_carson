@@ -1,0 +1,317 @@
+openapi: 3.1.0
+
+info:
+  title: Golf Schedule Management System API
+  version: 1.0.0
+  description: |
+    Backend service for managing golf tee time reservations.
+    Supports golfer and admin users.
+    Prevents overbooking of tee times through concurrency controls.
+
+servers:
+  - url: http://localhost:5000
+
+tags:
+  - name: Authentication
+  - name: Tee Times
+  - name: Reservations
+  - name: Health
+
+paths:
+
+  /auth/register:
+    post:
+      tags:
+        - Authentication
+      summary: Register a golfer account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Account created
+        '400':
+          description: Validation error
+        '409':
+          description: Email already exists
+
+  /auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: Log in and receive JWT token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '401':
+          description: Invalid credentials
+
+  /tee-times:
+    get:
+      tags:
+        - Tee Times
+      summary: View available tee times
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: List of tee times
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TeeTime'
+
+  /reservations:
+    post:
+      tags:
+        - Reservations
+      summary: Create a reservation
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReservationRequest'
+      responses:
+        '201':
+          description: Reservation created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '400':
+          description: Invalid request
+        '404':
+          description: Tee time not found
+        '409':
+          description: Not enough spots available
+
+    get:
+      tags:
+        - Reservations
+      summary: View reservations
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Reservation list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Reservation'
+
+  /reservations/{reservationId}:
+    put:
+      tags:
+        - Reservations
+      summary: Modify reservation
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: reservationId
+          in: path
+          required: true
+          schema:
+            type: integer
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateReservationRequest'
+
+      responses:
+        '200':
+          description: Reservation updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '404':
+          description: Reservation not found
+        '409':
+          description: Tee time full
+
+    delete:
+      tags:
+        - Reservations
+      summary: Cancel reservation
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: reservationId
+          in: path
+          required: true
+          schema:
+            type: integer
+
+      responses:
+        '204':
+          description: Reservation removed
+        '404':
+          description: Reservation not found
+
+  /health:
+    get:
+      tags:
+        - Health
+      summary: Service health check
+      responses:
+        '200':
+          description: Service healthy
+
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+
+    RegisterRequest:
+      type: object
+      required:
+        - name
+        - email
+        - password
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+
+    LoginResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        role:
+          type: string
+          enum:
+            - golfer
+            - admin
+
+    TeeTime:
+      type: object
+      properties:
+        id:
+          type: integer
+
+        dateTime:
+          type: string
+          format: date-time
+
+        maxPlayers:
+          type: integer
+          example: 4
+
+        spotsRemaining:
+          type: integer
+
+    CreateReservationRequest:
+      type: object
+      required:
+        - teeTimeId
+        - players
+      properties:
+        teeTimeId:
+          type: integer
+
+        players:
+          type: integer
+          minimum: 1
+          maximum: 4
+
+    UpdateReservationRequest:
+      type: object
+      properties:
+        teeTimeId:
+          type: integer
+
+        players:
+          type: integer
+          minimum: 1
+          maximum: 4
+
+    Reservation:
+      type: object
+      properties:
+        reservationId:
+          type: integer
+
+        teeTimeId:
+          type: integer
+
+        userId:
+          type: integer
+
+        players:
+          type: integer
+
+        status:
+          type: string
+          example: confirmed
+
+        dateTime:
+          type: string
+          format: date-time
+
+        createdAt:
+          type: string
+          format: date-time
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
