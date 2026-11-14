@@ -1,0 +1,24 @@
+# macOS System Files
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Environment variables and secrets
+.env
+*.local
+
+# Dependency directories
+node_modules/
+venv/
+.venv/
+env/
+
+# Build and Log files
+dist/
+build/
+*.log
+npm-debug.log*
+
+# IDE settings
+.vscode/
+.idea/
