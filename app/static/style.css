@@ -1,0 +1,64 @@
+/* Shared color, type, and page layout. */
+:root {
+  font-family: Arial, sans-serif;
+  color: #17351f;
+  background: #f4f7f2;
+}
+
+body {
+  margin: 0;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 5%;
+  background: #174d2b;
+  color: white;
+}
+
+header a {
+  color: white;
+}
+
+main {
+  max-width: 900px;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.card {
+  margin-bottom: 1rem;
+  padding: 1rem;
+  border-radius: 8px;
+  background: white;
+  box-shadow: 0 2px 8px #0002;
+}
+
+input,
+button {
+  margin: 0.3rem;
+  padding: 0.7rem;
+  border: 1px solid #aaa;
+  border-radius: 4px;
+}
+
+button {
+  background: #246b3a;
+  color: white;
+  cursor: pointer;
+}
+
+.item {
+  padding: 0.7rem 0;
+  border-top: 1px solid #ddd;
+}
+
+.danger {
+  background: #9b2525;
+}
+
+#message {
+  font-weight: bold;
+}
