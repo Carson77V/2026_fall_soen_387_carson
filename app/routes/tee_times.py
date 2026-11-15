@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 from flask import Blueprint, jsonify, request
 from sqlalchemy import func
 
+from ..domain.reservations import remaining_capacity
 from ..extensions import db
 from ..models import Reservation, TeeTime
 
@@ -43,7 +44,7 @@ def list_tee_times():
                 "id": tee_time.id,
                 "dateTime": tee_time.date_time.isoformat(),
                 "maxPlayers": tee_time.max_players,
-                "spotsRemaining": tee_time.max_players - int(used),
+                "spotsRemaining": remaining_capacity(tee_time.max_players, used),
             }
             for tee_time, used in rows
         ]

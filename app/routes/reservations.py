@@ -7,6 +7,7 @@ from flask import Blueprint, jsonify, request
 from flask_jwt_extended import get_jwt, get_jwt_identity, jwt_required
 from sqlalchemy import func
 
+from ..domain.reservations import CapacityExceeded, can_manage_reservation, ensure_capacity
 from ..extensions import db, limiter
 from ..models import EmailOutbox, IdempotencyRecord, Reservation, TeeTime
 
@@ -28,7 +29,7 @@ def serialize(reservation):
 
 def can_access(reservation, user_id, role):
     """Return whether the user owns the reservation or is an administrator."""
-    return role == "admin" or reservation.user_id == user_id
+    return can_manage_reservation(reservation.user_id, user_id, role)
 
 
 @reservations_bp.post("/reservations")
@@ -57,9 +58,7 @@ def create_reservation():
 
     try:
         tee_time_id = int(data.get("teeTimeId"))
-        players = int(data.get("players"))
-        if not 1 <= players <= 4:
-            raise ValueError
+        players = ensure_capacity(4, 0, data.get("players"))
     except (TypeError, ValueError):
         return jsonify(
             error="validation_error",
@@ -79,7 +78,9 @@ def create_reservation():
         .filter_by(tee_time_id=tee_time_id, status="confirmed")
         .scalar()
     )
-    if booked_players + players > tee_time.max_players:
+    try:
+        players = ensure_capacity(tee_time.max_players, booked_players, players)
+    except CapacityExceeded:
         db.session.rollback()
         return jsonify(error="capacity_conflict", message="Not enough spots available."), 409
 
@@ -139,10 +140,8 @@ def update_reservation(reservation_id):
 
     data = request.get_json(silent=True) or {}
     try:
-        new_players = int(data.get("players", reservation.players))
+        new_players = ensure_capacity(4, 0, data.get("players", reservation.players))
         new_tee_time_id = int(data.get("teeTimeId", reservation.tee_time_id))
-        if not 1 <= new_players <= 4:
-            raise ValueError
     except (TypeError, ValueError):
         return jsonify(error="validation_error", message="Invalid update."), 400
 
@@ -163,7 +162,9 @@ def update_reservation(reservation_id):
         )
         .scalar()
     )
-    if booked_players + new_players > tee_time.max_players:
+    try:
+        new_players = ensure_capacity(tee_time.max_players, booked_players, new_players)
+    except CapacityExceeded:
         db.session.rollback()
         return jsonify(error="capacity_conflict", message="Tee time full."), 409
 
