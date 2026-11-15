@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>G1 Golf</title>
+    <link rel="stylesheet" href="/static/style.css">
+  </head>
+  <body>
+    <header>
+      <h1>G1 Golf</h1>
+      <nav><a href="/docs">API Docs</a></nav>
+    </header>
+    <main>
+      <section class="card" aria-labelledby="account-heading">
+        <h2 id="account-heading">Account</h2>
+        <input id="name" placeholder="Name" autocomplete="name">
+        <input id="email" type="email" placeholder="Email" autocomplete="email">
+        <input id="password" type="password" placeholder="Password" autocomplete="current-password">
+        <button onclick="register()">Register</button>
+        <button onclick="login()">Log in</button>
+      </section>
+      <section class="card" aria-labelledby="tee-times-heading">
+        <h2 id="tee-times-heading">Available tee times</h2>
+        <input id="date" type="date" aria-label="Tee time date">
+        <button onclick="loadTeeTimes()">Search</button>
+        <div id="teeTimes"></div>
+      </section>
+      <section class="card" aria-labelledby="reservations-heading">
+        <h2 id="reservations-heading">My reservations</h2>
+        <button onclick="loadReservations()">Refresh</button>
+        <div id="reservations"></div>
+      </section>
+      <p id="message" aria-live="polite"></p>
+    </main>
+    <script src="/static/app.js"></script>
+  </body>
+</html>
