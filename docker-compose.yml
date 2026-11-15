@@ -1,0 +1,23 @@
+# The web process and email worker share the persistent application database.
+services:
+  web:
+    build: .
+    ports:
+      - "5001:5000"
+    env_file: .env
+    volumes:
+      - gsms_data:/app/instance
+    restart: unless-stopped
+
+  email-worker:
+    build: .
+    command: ["python", "worker.py"]
+    env_file: .env
+    volumes:
+      - gsms_data:/app/instance
+    depends_on:
+      - web
+    restart: unless-stopped
+
+volumes:
+  gsms_data:

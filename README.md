@@ -1,6 +1,6 @@
 # Golf Schedule Management System (GSMS)
 
-A beginner-friendly Flask implementation of the supplied OpenAPI 3.1 contract. It includes SQLite persistence, SQLAlchemy, Alembic migrations, JWT authorization, bcrypt password hashing, Docker Compose, Mailjet email delivery through a transactional outbox, a plain HTML/CSS/JavaScript interface, and Flask-Limiter.
+A Flask implementation of the supplied OpenAPI 3.1 contract. It includes SQLite persistence, SQLAlchemy, Alembic migrations, JWT authorization, bcrypt password hashing, Docker Compose, Mailjet email delivery through a transactional outbox, a plain HTML/CSS/JavaScript interface, and Flask-Limiter.
 
 ## Run with Docker
 1. Create a `.env` file following this format: 
@@ -47,3 +47,26 @@ Run the email worker separately with `python worker.py`.
 
 ## Tests
 Run `pytest` after installing `pytest` if desired.
+
+
+## Concurrency demonstration against Docker
+
+The integration demo at `tests/concurrency_demo.py` sends eight booking requests at once to one newly created tee time. Each request asks for all four places. A correct run returns one `201` booking and seven `409` capacity conflicts, for a total of four accepted players. The script exits unsuccessfully if the slot is oversold or the expected capacity was not accepted. It creates a temporary golfer and a new tee time, so it does not alter existing reservations.
+
+Start the Docker Compose app with `docker compose up --build`. Then, from the project directory on the host, install the demo dependencies and run the script (the host port in `docker-compose.yml` is 5001):
+
+```bash
+python3 -m pip install -r requirements-test.txt
+python3 tests/concurrency_demo.py --base-url http://localhost:5001
+```
+
+If the seeded admin credentials differ from the defaults, pass them explicitly or set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the shell running the script:
+
+```bash
+python3 tests/concurrency_demo.py \
+  --base-url http://localhost:5001 \
+  --admin-email admin@example.com \
+  --admin-password 'your-admin-password'
+```
+
+The demo targets the deployed HTTP API from outside Docker. The demo uses `requests`, included through `requirements-test.txt`; installing this file also installs application requirements for the host Python environment. The app itself does not need to be rebuilt just to run the demo.
