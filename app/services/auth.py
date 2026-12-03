@@ -1,6 +1,6 @@
 """Authentication use cases and account policies."""
 from ..data_sources import users
-from ..extensions import bcrypt
+from . import security
 
 class InvalidRegistration(ValueError): pass
 class EmailAlreadyRegistered(Exception): pass
@@ -15,7 +15,7 @@ def register(data):
         raise InvalidRegistration
     if users.find_by_email(email):
         raise EmailAlreadyRegistered
-    password_hash = bcrypt.generate_password_hash(password).decode()
+    password_hash = security.hash_password(password)
     users.add_golfer(name, email, password_hash)
 
 def authenticate(data):
@@ -23,6 +23,10 @@ def authenticate(data):
     email = data.get("email", "").strip().lower()
     password = data.get("password", "")
     user = users.find_by_email(email)
-    if not user or not bcrypt.check_password_hash(user.password_hash, password):
+    if not user or not security.verify_password(user.password_hash, password):
         raise InvalidCredentials
     return user
+
+def issue_token(user):
+    """Create a role-bearing access token through the security adapter."""
+    return security.access_token(user.id, user.role)

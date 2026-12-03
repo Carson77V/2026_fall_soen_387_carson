@@ -1,6 +1,6 @@
 """Reservation use cases and business policy."""
 import hashlib, json
-from ..domain.reservations import ensure_capacity, can_manage_reservation
+from ..domain.reservations import ensure_capacity, can_manage_reservation, CapacityExceeded
 from ..data_sources import reservations as store
 
 class InvalidReservation(ValueError): pass
@@ -24,6 +24,7 @@ def create(user_id,key,data):
     players=ensure_capacity(4,0,data.get('players'))
     try: return store.create(user_id,key,digest,tee_id,players),201
     except store.TeeTimeNotFound as exc: raise TeeTimeNotFound from exc
+    except CapacityExceeded: raise
 
 def list_for_actor(user_id,role): return store.list_for_actor(user_id,role)
 
@@ -34,6 +35,7 @@ def update(reservation_id,user_id,role,data):
     players=ensure_capacity(4,0,data.get('players',row.players))
     try: return store.update(row,tee_id,players)
     except store.TeeTimeNotFound as exc: raise TeeTimeNotFound from exc
+    except CapacityExceeded: raise
 
 def delete(reservation_id,user_id,role):
     row=store.get(reservation_id)

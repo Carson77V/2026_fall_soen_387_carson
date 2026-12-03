@@ -3,8 +3,6 @@ from flask import Blueprint, jsonify, request
 from flask_jwt_extended import get_jwt, get_jwt_identity, jwt_required
 from ..extensions import limiter
 from ..services import reservations as service
-from ..domain.reservations import CapacityExceeded
-from ..data_sources.reservations import TeeTimeNotFound as StoredTeeTimeNotFound, IdempotencyConflict as StoredIdempotencyConflict
 
 reservations_bp = Blueprint("reservations", __name__)
 
@@ -16,11 +14,11 @@ def create_reservation():
         result, status = service.create(int(get_jwt_identity()), request.headers.get("Idempotency-Key", "").strip(), request.get_json(silent=True) or {})
     except service.InvalidReservation:
         return jsonify(error="validation_error", message="A valid Idempotency-Key, teeTimeId, and players (1-4) are required."), 400
-    except StoredIdempotencyConflict:
+    except service.IdempotencyConflict:
         return jsonify(error="idempotency_conflict", message="This key was used with a different request."), 409
-    except (StoredTeeTimeNotFound, service.TeeTimeNotFound):
+    except service.TeeTimeNotFound:
         return jsonify(error="not_found", message="Tee time not found."), 404
-    except CapacityExceeded:
+    except service.CapacityExceeded:
         return jsonify(error="capacity_conflict", message="Not enough spots available."), 409
     return jsonify(result), status
 
@@ -38,9 +36,9 @@ def update_reservation(reservation_id):
         return jsonify(error="validation_error", message="Invalid update."), 400
     except service.ReservationNotFound:
         return jsonify(error="not_found", message="Reservation not found."), 404
-    except (StoredTeeTimeNotFound, service.TeeTimeNotFound):
+    except service.TeeTimeNotFound:
         return jsonify(error="not_found", message="Tee time not found."), 404
-    except CapacityExceeded:
+    except service.CapacityExceeded:
         return jsonify(error="capacity_conflict", message="Tee time full."), 409
     return jsonify(result)
 

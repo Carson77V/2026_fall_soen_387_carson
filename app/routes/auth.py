@@ -1,7 +1,5 @@
 """HTTP adapters for registration and login."""
-from datetime import timedelta
 from flask import Blueprint, jsonify, request
-from flask_jwt_extended import create_access_token
 from ..extensions import limiter
 from ..services import auth as service
 
@@ -27,6 +25,5 @@ def login():
         user = service.authenticate(request.get_json(silent=True) or {})
     except service.InvalidCredentials:
         return jsonify(error="invalid_credentials", message="Email or password is incorrect."), 401
-    expires = timedelta(hours=16 if user.role == "admin" else 1)
-    token = create_access_token(identity=str(user.id), additional_claims={"role": user.role}, expires_delta=expires)
+    token = service.issue_token(user)
     return jsonify(token=token, role=user.role), 200
