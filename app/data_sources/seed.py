@@ -9,9 +9,14 @@ def has_user(email):
     return User.query.filter_by(email=email).first() is not None
 
 
-def has_tee_times():
-    """Return whether any tee times exist."""
-    return TeeTime.query.count() > 0
+def existing_tee_time_dates(start, end):
+    """Return dates already seeded in the requested half-open interval."""
+    return {
+        row[0]
+        for row in db.session.query(TeeTime.date_time)
+        .filter(TeeTime.date_time >= start, TeeTime.date_time < end)
+        .all()
+    }
 
 
 def save_seed(admin_values, tee_times):

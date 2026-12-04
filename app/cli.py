@@ -27,16 +27,20 @@ def register_commands(app):
                 "role": "admin",
             }
 
+        # Replenish the next seven days every time the container starts.
+        # Compare against existing dates so repeated starts do not create duplicates.
+        tomorrow = (datetime.now() + timedelta(days=1)).replace(
+            hour=0, minute=0, second=0, microsecond=0
+        )
+        horizon_end = tomorrow + timedelta(days=7)
+        existing_dates = seed_store.existing_tee_time_dates(tomorrow, horizon_end)
         tee_times = []
-        if not seed_store.has_tee_times():
-            first_slot = (datetime.now() + timedelta(days=1)).replace(
-                hour=7, minute=0, second=0, microsecond=0
-            )
-            for day in range(7):
-                for slot in range(12):
-                    tee_times.append(
-                        TeeTime(date_time=first_slot + timedelta(days=day, minutes=30 * slot))
-                    )
+        for day in range(7):
+            day_start = tomorrow + timedelta(days=day, hours=7)
+            for slot in range(12):
+                slot_time = day_start + timedelta(minutes=30 * slot)
+                if slot_time not in existing_dates:
+                    tee_times.append(TeeTime(date_time=slot_time))
 
         seed_store.save_seed(admin_values, tee_times)
         click.echo("Seed data ready.")
